@@ -35,6 +35,7 @@ import {
   setPuzzleStatus,
 } from '@/lib/storage';
 import { runGuarded } from '@/lib/navigationGuard';
+import { Wrapped2026Page } from '@/pages/Wrapped2026';
 
 const ROW_ACTION_ICON_SIZE = 16;
 
@@ -122,7 +123,8 @@ function AppShell() {
   // Public pages get a plain logo rather than the home button. /puzzles also
   // drops the creator nav, so a signed-in creator sees what solvers see.
   const isPuzzlesListRoute = location.pathname === '/puzzles';
-  const isPublicRoute = isSolverRoute || isPuzzlesListRoute;
+  const isWrappedRoute = location.pathname === '/2026wrapped';
+  const isPublicRoute = isSolverRoute || isPuzzlesListRoute || isWrappedRoute;
   const isNewDesign =
     location.pathname === '/design' || (gridModalOpen && !location.pathname.startsWith('/design/'));
 
@@ -184,7 +186,7 @@ function AppShell() {
           </button>
         )}
         <div className="nav">
-          {session && !isPuzzlesListRoute ? (
+          {session && !isPuzzlesListRoute && !isWrappedRoute ? (
             <>
               <button
                 type="button"
@@ -261,6 +263,7 @@ function AppShell() {
           }
         />
         <Route path="/puzzles" element={<PublicPuzzlesPage />} />
+        <Route path="/2026wrapped" element={<Wrapped2026Page />} />
         <Route path="/p/:slug" element={<PlayPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

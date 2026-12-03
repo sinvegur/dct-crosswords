@@ -12,6 +12,15 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rolldownOptions: {
+      // 2026wrapped.html is the same app shell with its own link-preview tags.
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        wrapped: path.resolve(__dirname, '2026wrapped.html'),
+      },
+    },
+  },
   server: {
     port: 5173,
   },

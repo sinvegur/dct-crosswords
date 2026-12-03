@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/2026wrapped", "destination": "/2026wrapped.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
