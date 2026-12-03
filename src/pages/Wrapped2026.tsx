@@ -95,7 +95,7 @@ function Curve() {
   }[];
   const max = Math.max(...pts.map((p) => p.medianMin));
   return (
-    <div className="wrCurve" role="img" aria-label="Bulmaca başına ortanca çözüm süresi, yıl boyunca">
+    <div className="wrCurve" role="img" aria-label="Bulmaca başına medyan çözüm süresi, yıl boyunca">
       {pts.map((p) => {
         const mark =
           p.title === data.hardest?.title ? 'hard' : p.title === data.easiest?.title ? 'easy' : '';
@@ -210,16 +210,16 @@ export function Wrapped2026Page() {
           <div>
             <div className="wrPairTag">En zor</div>
             <div className="wrFeature">{data.hardest?.title}</div>
-            <p className="wrLead">ortanca {data.hardest?.medianMin} dk</p>
+            <p className="wrLead">medyan {data.hardest?.medianMin} dk</p>
           </div>
           <div>
             <div className="wrPairTag">En kolay</div>
             <div className="wrFeature">{data.easiest?.title}</div>
-            <p className="wrLead">ortanca {data.easiest?.medianMin} dk</p>
+            <p className="wrLead">medyan {data.easiest?.medianMin} dk</p>
           </div>
         </div>
         <Curve />
-        <p className="wrNote">Her çubuk bir bulmaca, soldan sağa yayın sırasıyla. Yükseklik: ortanca çözüm süresi.</p>
+        <p className="wrNote">Her çubuk bir bulmaca, soldan sağa yayın sırasıyla. Yükseklik: medyan çözüm süresi.</p>
       </Card>
 
       <Card tone="paper" kicker="En uzun cevaplar">
