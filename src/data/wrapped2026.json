@@ -1,0 +1,467 @@
+{
+  "generatedAt": "2026-12-03T10:47:52.961Z",
+  "totals": {
+    "puzzles": 28,
+    "solves": 767,
+    "solvers": 64,
+    "hours": 357,
+    "clues": 2095,
+    "letters": 4879,
+    "blackSquares": 1421
+  },
+  "loyal": {
+    "solved": 28,
+    "of": 28,
+    "names": [
+      "Marple",
+      "Sinan"
+    ]
+  },
+  "wins": [
+    {
+      "name": "Sinan",
+      "count": 7
+    },
+    {
+      "name": "Caner",
+      "count": 6
+    },
+    {
+      "name": "Alican",
+      "count": 3
+    },
+    {
+      "name": "Berkayv",
+      "count": 3
+    },
+    {
+      "name": "Doğkam",
+      "count": 3
+    }
+  ],
+  "top10": [
+    {
+      "name": "Sinan",
+      "count": 28
+    },
+    {
+      "name": "Caner",
+      "count": 24
+    },
+    {
+      "name": "Memedali",
+      "count": 24
+    },
+    {
+      "name": "Dic",
+      "count": 23
+    },
+    {
+      "name": "Doğkam",
+      "count": 23
+    }
+  ],
+  "firstFinish": [
+    {
+      "name": "Marple",
+      "count": 7
+    },
+    {
+      "name": "Basakh",
+      "count": 3
+    },
+    {
+      "name": "Sinan",
+      "count": 3
+    },
+    {
+      "name": "Alican",
+      "count": 1
+    },
+    {
+      "name": "Basake",
+      "count": 1
+    }
+  ],
+  "mostSolved": {
+    "title": "Mırıldan.",
+    "slug": "new-puzzle-an6y",
+    "date": "2026-09-27",
+    "solvers": 32,
+    "medianMin": 24.3
+  },
+  "hardest": {
+    "title": "İkamet.",
+    "slug": "ikamet",
+    "date": "2026-10-27",
+    "solvers": 26,
+    "medianMin": 27.7
+  },
+  "easiest": {
+    "title": "Yaka.",
+    "slug": "yaka",
+    "date": "2026-11-12",
+    "solvers": 29,
+    "medianMin": 15.1
+  },
+  "closest": {
+    "title": "İletişim.",
+    "slug": "iletisim",
+    "gapMs": 3074,
+    "winner": "Caner",
+    "runnerUp": "Memedali"
+  },
+  "curve": [
+    {
+      "title": "Efsaneler.",
+      "slug": "new-puzzle-iro4",
+      "date": "2026-08-28",
+      "solvers": 26,
+      "medianMin": 24.5
+    },
+    {
+      "title": "Elibelinde.",
+      "slug": "new-puzzle",
+      "date": "2026-09-01",
+      "solvers": 28,
+      "medianMin": 16.3
+    },
+    {
+      "title": "Zzzz. Zrrr. Zrrr.",
+      "slug": "new-puzzle-fgjd",
+      "date": "2026-09-05",
+      "solvers": 27,
+      "medianMin": 20
+    },
+    {
+      "title": "Tabip.",
+      "slug": "new-puzzle-9uzb",
+      "date": "2026-09-09",
+      "solvers": 23,
+      "medianMin": 21.2
+    },
+    {
+      "title": "Amut.",
+      "slug": "new-puzzle-zrzx",
+      "date": "2026-09-12",
+      "solvers": 28,
+      "medianMin": 16
+    },
+    {
+      "title": "Tırmanıcı.",
+      "slug": "new-puzzle-esg6",
+      "date": "2026-09-16",
+      "solvers": 21,
+      "medianMin": 22.5
+    },
+    {
+      "title": "Deniz Altında.",
+      "slug": "plato",
+      "date": "2026-09-18",
+      "solvers": 25,
+      "medianMin": 24.3
+    },
+    {
+      "title": "Kağıt.",
+      "slug": "kagit",
+      "date": "2026-09-21",
+      "solvers": 26,
+      "medianMin": 24.3
+    },
+    {
+      "title": "Marka.",
+      "slug": "new-puzzle-hx6q",
+      "date": "2026-09-25",
+      "solvers": 30,
+      "medianMin": 19.3
+    },
+    {
+      "title": "Mırıldan.",
+      "slug": "new-puzzle-an6y",
+      "date": "2026-09-27",
+      "solvers": 32,
+      "medianMin": 24.3
+    },
+    {
+      "title": "Meşrubat.",
+      "slug": "new-puzzle-fd7b",
+      "date": "2026-10-02",
+      "solvers": 28,
+      "medianMin": 23.1
+    },
+    {
+      "title": "Hamam.",
+      "slug": "hamam",
+      "date": "2026-10-05",
+      "solvers": 31,
+      "medianMin": 18.5
+    },
+    {
+      "title": "Hayvanlar.",
+      "slug": "damali",
+      "date": "2026-10-09",
+      "solvers": 31,
+      "medianMin": 21.5
+    },
+    {
+      "title": "Parlamento.",
+      "slug": "parlamento",
+      "date": "2026-10-11",
+      "solvers": 27,
+      "medianMin": 19.8
+    },
+    {
+      "title": "Aacayip.",
+      "slug": "aacayip",
+      "date": "2026-10-16",
+      "solvers": 30,
+      "medianMin": 15.4
+    },
+    {
+      "title": "İletişim.",
+      "slug": "iletisim",
+      "date": "2026-10-20",
+      "solvers": 27,
+      "medianMin": 18
+    },
+    {
+      "title": "Ses (ses).",
+      "slug": "ses-ses",
+      "date": "2026-10-22",
+      "solvers": 29,
+      "medianMin": 25.2
+    },
+    {
+      "title": "İkamet.",
+      "slug": "ikamet",
+      "date": "2026-10-27",
+      "solvers": 26,
+      "medianMin": 27.7
+    },
+    {
+      "title": "Altın.",
+      "slug": "altin",
+      "date": "2026-10-29",
+      "solvers": 28,
+      "medianMin": 17.8
+    },
+    {
+      "title": "Atasözü.",
+      "slug": "atasozu",
+      "date": "2026-11-04",
+      "solvers": 28,
+      "medianMin": 19.8
+    },
+    {
+      "title": "1912.",
+      "slug": "new-puzzle-87h3",
+      "date": "2026-11-05",
+      "solvers": 29,
+      "medianMin": 17.8
+    },
+    {
+      "title": "Keklik.",
+      "slug": "keklik",
+      "date": "2026-11-11",
+      "solvers": 30,
+      "medianMin": 18.2
+    },
+    {
+      "title": "Yaka.",
+      "slug": "yaka",
+      "date": "2026-11-12",
+      "solvers": 29,
+      "medianMin": 15.1
+    },
+    {
+      "title": "Galeri.",
+      "slug": "galeri",
+      "date": "2026-11-17",
+      "solvers": 29,
+      "medianMin": 15.9
+    },
+    {
+      "title": "Üç, dört.",
+      "slug": "uc-dort",
+      "date": "2026-11-17",
+      "solvers": 30,
+      "medianMin": 15.5
+    },
+    {
+      "title": "Maviler.",
+      "slug": "maviler",
+      "date": "2026-11-21",
+      "solvers": 24,
+      "medianMin": 18.1
+    },
+    {
+      "title": "Söz.",
+      "slug": "soz",
+      "date": "2026-11-29",
+      "solvers": 25,
+      "medianMin": 16.4
+    },
+    {
+      "title": "Bitkici.",
+      "slug": "bitkici",
+      "date": "2026-12-01",
+      "solvers": 15,
+      "medianMin": 16.3
+    }
+  ],
+  "trivia": {
+    "topLetter": {
+      "letter": "A",
+      "count": 827
+    },
+    "rarest": [
+      {
+        "letter": "X",
+        "count": 1
+      },
+      {
+        "letter": "J",
+        "count": 4
+      },
+      {
+        "letter": "Ö",
+        "count": 22
+      }
+    ],
+    "turkish": [
+      {
+        "letter": "Ç",
+        "count": 42
+      },
+      {
+        "letter": "Ğ",
+        "count": 23
+      },
+      {
+        "letter": "İ",
+        "count": 364
+      },
+      {
+        "letter": "Ö",
+        "count": 22
+      },
+      {
+        "letter": "Ş",
+        "count": 92
+      },
+      {
+        "letter": "Ü",
+        "count": 72
+      }
+    ],
+    "longestWord": "KULAKBURUNBOĞAZ",
+    "fullLength": [
+      {
+        "answer": "KULAKBURUNBOĞAZ",
+        "title": "Tabip."
+      },
+      {
+        "answer": "İSKAMBİLDESTESİ",
+        "title": "Kağıt."
+      },
+      {
+        "answer": "DOREMİFASOLLASİ",
+        "title": "Mırıldan."
+      },
+      {
+        "answer": "ALLOSAFİMERODİS",
+        "title": "Mırıldan."
+      },
+      {
+        "answer": "DLOSAFİMERODİSA",
+        "title": "Mırıldan."
+      },
+      {
+        "answer": "İDOREMİFASOLLAS",
+        "title": "Mırıldan."
+      },
+      {
+        "answer": "SAĞIRSAĞIRSAĞIR",
+        "title": "Atasözü."
+      },
+      {
+        "answer": "KÖRKÖRKÖRKÖRKÖR",
+        "title": "Atasözü."
+      },
+      {
+        "answer": "HOŞBEŞAMELSOSUM",
+        "title": "Üç, dört."
+      },
+      {
+        "answer": "MERDİVENALTIGEN",
+        "title": "Üç, dört."
+      },
+      {
+        "answer": "MİRASYEDİGÖLLER",
+        "title": "Üç, dört."
+      }
+    ],
+    "favourites": [
+      {
+        "answer": "ALİ",
+        "puzzles": 4
+      },
+      {
+        "answer": "ARA",
+        "puzzles": 4
+      },
+      {
+        "answer": "IRAK",
+        "puzzles": 4
+      },
+      {
+        "answer": "AAA",
+        "puzzles": 3
+      },
+      {
+        "answer": "AHU",
+        "puzzles": 3
+      },
+      {
+        "answer": "ALO",
+        "puzzles": 3
+      },
+      {
+        "answer": "ANİ",
+        "puzzles": 3
+      },
+      {
+        "answer": "ISI",
+        "puzzles": 3
+      },
+      {
+        "answer": "İKİ",
+        "puzzles": 3
+      },
+      {
+        "answer": "KAAN",
+        "puzzles": 3
+      },
+      {
+        "answer": "KAS",
+        "puzzles": 3
+      },
+      {
+        "answer": "NARİN",
+        "puzzles": 3
+      },
+      {
+        "answer": "OVA",
+        "puzzles": 3
+      },
+      {
+        "answer": "SZA",
+        "puzzles": 3
+      },
+      {
+        "answer": "YAD",
+        "puzzles": 3
+      }
+    ]
+  }
+}
