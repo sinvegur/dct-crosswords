@@ -640,9 +640,9 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
         ? Math.max(16, cellPx * 0.6)
         : null
       : isZoomedMobile && zoomCellPx != null
-        ? Math.max(16, Math.round(zoomCellPx * 0.56))
+        ? Math.max(17, Math.round(zoomCellPx * 0.64))
         : overviewCellPx != null
-          ? Math.max(9, Math.floor(overviewCellPx * 0.62))
+          ? Math.max(9, Math.floor(overviewCellPx * 0.64))
           : null;
   const showCellNumbers = !isMobile
     ? true

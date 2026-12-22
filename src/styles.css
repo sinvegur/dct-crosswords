@@ -235,11 +235,11 @@ textarea {
 }
 
 .gridLarge .cellActive {
-  box-shadow: inset 0 0 0 1.5px #f59e0b;
+  box-shadow: inset 0 0 0 1px #f59e0b;
 }
 
 .gridLarge .cellCurrent {
-  box-shadow: inset 0 0 0 1.5px #ca8a04;
+  box-shadow: inset 0 0 0 1px #ca8a04;
 }
 
 .gridLarge .cellNumber {
@@ -254,7 +254,7 @@ textarea {
 
 .gridLarge .cell input,
 .gridLarge .cellValue {
-  padding-top: 24%;
+  padding-top: 18%;
 }
 
 .cellValue {
@@ -312,7 +312,7 @@ textarea {
 
 @media (min-width: 861px) {
   .gridLarge .cell input {
-    font-size: clamp(11px, 50cqi, 24px);
+    font-size: clamp(14px, 64cqi, 26px);
   }
 }
 
@@ -457,7 +457,7 @@ textarea {
 
 .clueItem {
   display: grid;
-  grid-template-columns: 34px 1fr;
+  grid-template-columns: 34px minmax(0, 1fr);
   gap: 8px;
   align-items: start;
   padding: 8px 8px;
@@ -476,6 +476,8 @@ textarea {
 }
 
 .clueText {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: #111827;
   font-size: 14px;
   line-height: 1.25;
@@ -1176,7 +1178,7 @@ textarea {
   }
 
   .gridViewport.isZoomed .cellValue {
-    padding-top: 24%;
+    padding-top: 18%;
   }
 
   .solverKeyboard {
