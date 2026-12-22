@@ -41,6 +41,7 @@ function normalizeLetter(raw: string) {
 
 function gridFromRows(rows: string[]): string[] {
   const size = rows.length;
+  const isLargeGrid = size > 15;
   return rows.map((r) => r.padEnd(size, ' ').slice(0, size));
 }
 
@@ -195,6 +196,7 @@ export function PuzzleDesigner({ initial, startingTemplate, onSaved, onCancel }:
   };
 
   const size = rows.length;
+  const isLargeGrid = size > 15;
   const solutionGrid = useMemo(() => gridFromRows(rows), [rows]);
   const computed = useMemo(() => {
     try {
@@ -780,7 +782,7 @@ export function PuzzleDesigner({ initial, startingTemplate, onSaved, onCancel }:
   };
 
   return (
-    <div className="layout layoutDesigner">
+    <div className={`layout layoutDesigner ${isLargeGrid ? 'layoutLargeGrid' : ''}`}>
       <div className="panel designerCluePanel" ref={cluePanelRef}>
         <div className="panelHeader">Clues</div>
         <div className="clues">
@@ -1017,7 +1019,7 @@ export function PuzzleDesigner({ initial, startingTemplate, onSaved, onCancel }:
         <div className="gridWrap">
           <div className="designerGridSlot">
           <div
-            className="grid"
+            className={`grid ${isLargeGrid ? 'gridLarge' : ''}`}
             style={{ '--grid-size': size } as CSSProperties}
           >
             {Array.from({ length: size * size }, (_, cellIndex) => {

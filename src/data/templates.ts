@@ -2,7 +2,7 @@ import { SIZE_15 } from '@/crossword/engine';
 
 export type StartingGridId = 'classic' | 'easy-fill' | 'open' | 'blank';
 
-export const PUZZLE_SIZES = [5, 9, 15] as const;
+export const PUZZLE_SIZES = [5, 9, 15, 21] as const;
 export type PuzzleSize = (typeof PUZZLE_SIZES)[number];
 
 export type Template = {
@@ -153,9 +153,21 @@ export const TEMPLATES_9: Template[] = [
   },
 ];
 
+export const TEMPLATES_21: Template[] = [
+  {
+    id: 'blank',
+    size: 21,
+    name: 'Blank 21×21',
+    description: 'Start from scratch and create your own block layout.',
+    defaultSymmetry: true,
+    blocks: blankGrid(21),
+  },
+];
+
 export function templatesForSize(size: number): Template[] {
   if (size === 5) return TEMPLATES_5;
   if (size === 9) return TEMPLATES_9;
+  if (size === 21) return TEMPLATES_21;
   return TEMPLATES_15;
 }
 

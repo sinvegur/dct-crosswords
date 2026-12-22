@@ -1,5 +1,14 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CheckCheck, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { CheckCheck, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Puzzle } from './types';
 import { findClueLinkGroup, sanitizeClueLinks } from './types';
@@ -208,6 +217,7 @@ type GridCellProps = {
   isCircled: boolean;
   isLinked: boolean;
   isMobile: boolean;
+  renderStaticText?: boolean;
   fontSizePx: number | null;
   inputsRef: React.RefObject<Array<HTMLInputElement | null>>;
   onMouseDownCell: (cellIndex: number) => void;
@@ -229,6 +239,7 @@ const GridCell = memo(function GridCell({
   isLinked,
   isCircled,
   isMobile,
+  renderStaticText,
   fontSizePx,
   inputsRef,
   onMouseDownCell,
@@ -248,34 +259,43 @@ const GridCell = memo(function GridCell({
       onClick={() => onPickCell(cellIndex, { fromClick: true })}
     >
       {showNumber && numAtCell != null ? <div className="cellNumber">{numAtCell}</div> : null}
-      <input
-        ref={(el) => {
-          inputsRef.current[cellIndex] = el;
-        }}
-        value={value}
-        maxLength={1}
-        inputMode={isMobile ? 'none' : undefined}
-        autoCorrect="off"
-        spellCheck={false}
-        style={fontSizePx != null ? { fontSize: `${fontSizePx}px` } : undefined}
-        onFocus={() => onFocusCell(cellIndex)}
-        onClick={
-          isMobile
-            ? undefined
-            : (e) => {
-                // A mouse click leaves an unselected caret in a maxLength=1
-                // input, and a full input silently rejects the next keystroke
-                // unless its character is selected - so a clicked cell could
-                // not be overwritten without deleting first. Selecting here,
-                // on click (after mouseup, so the browser cannot collapse it
-                // again), makes typing replace the letter like every other
-                // navigation path already does via focusCell.
-                e.currentTarget.select();
-              }
-        }
-        onChange={(e) => onChangeCell(cellIndex, e.target.value)}
-        onKeyDown={(e) => onKeyDownCell(cellIndex, e)}
-      />
+      {renderStaticText ? (
+        <span
+          className="cellValue"
+          style={fontSizePx != null ? { fontSize: `${fontSizePx}px` } : undefined}
+        >
+          {value}
+        </span>
+      ) : (
+        <input
+          ref={(el) => {
+            inputsRef.current[cellIndex] = el;
+          }}
+          value={value}
+          maxLength={1}
+          inputMode={isMobile ? 'none' : undefined}
+          autoCorrect="off"
+          spellCheck={false}
+          style={fontSizePx != null ? { fontSize: `${fontSizePx}px` } : undefined}
+          onFocus={() => onFocusCell(cellIndex)}
+          onClick={
+            isMobile
+              ? undefined
+              : (e) => {
+                  // A mouse click leaves an unselected caret in a maxLength=1
+                  // input, and a full input silently rejects the next keystroke
+                  // unless its character is selected - so a clicked cell could
+                  // not be overwritten without deleting first. Selecting here,
+                  // on click (after mouseup, so the browser cannot collapse it
+                  // again), makes typing replace the letter like every other
+                  // navigation path already does via focusCell.
+                  e.currentTarget.select();
+                }
+          }
+          onChange={(e) => onChangeCell(cellIndex, e.target.value)}
+          onKeyDown={(e) => onKeyDownCell(cellIndex, e)}
+        />
+      )}
     </div>
   );
 });
@@ -435,6 +455,7 @@ type Props = {
 export function CrosswordPlayer({ puzzle, solverName }: Props) {
   const isMobile = useIsMobile();
   const size = puzzle.size;
+  const isLargeGrid = size > 15;
   const cellCount = size * size;
   const computed = useMemo(() => computeEntries(puzzle.solutionGrid), [puzzle.id]);
   const circledCells = useMemo(
@@ -486,9 +507,32 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
     return () => observer.disconnect();
   }, [isMobile]);
 
-  const cellPx = isMobile && gridSlotPx ? (gridSlotPx - 24) / size : null;
-  const fontSizePx = isMobile && cellPx ? Math.max(16, cellPx * 0.6) : null;
-  const showCellNumbers = !isMobile || cellPx == null || cellPx >= 30;
+  const cellPx = !isLargeGrid && isMobile && gridSlotPx ? (gridSlotPx - 24) / size : null;
+  // Large grids (e.g. 21x21) use 1px shared grid lines (size + 1 px total
+  // overhead) and, on phones where full-fit cells drop below 25px, open in a
+  // zoomed + auto-panning viewport with a one-tap Overview toggle.
+  const largeGridOverhead = size + 1;
+  const largeViewportPx =
+    isLargeGrid && isMobile && gridSlotPx ? Math.min(Math.max(240, gridSlotPx - 12), 560) : null;
+  const overviewCellPx =
+    largeViewportPx != null ? (largeViewportPx - largeGridOverhead) / size : null;
+  const zoomCellPx =
+    largeViewportPx != null
+      ? Math.max(26, Math.min(32, Math.floor((largeViewportPx - largeGridOverhead) / 11.5)))
+      : null;
+
+  const [largeGridZoomed, setLargeGridZoomed] = useState(true);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDraggingPan, setIsDraggingPan] = useState(false);
+  const panDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressNextCellClickRef = useRef(false);
 
   const [activeDirection, setActiveDirection] = useState<Direction>('across');
   const [activeEntryNumber, setActiveEntryNumber] = useState<number | null>(null);
@@ -579,6 +623,142 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
   const [bestTimeMs, setBestTimeMs] = useState<number | null>(null);
   const [showTurkishKeys, setShowTurkishKeys] = useState(false);
 
+  const canZoomMobile =
+    isMobile && isLargeGrid && !solved && overviewCellPx != null && overviewCellPx < 25;
+  const isZoomedMobile = canZoomMobile && largeGridZoomed && zoomCellPx != null;
+  const largeRenderedGridPx =
+    isLargeGrid && isMobile && largeViewportPx != null
+      ? isZoomedMobile && zoomCellPx != null
+        ? zoomCellPx * size + largeGridOverhead
+        : largeViewportPx
+      : null;
+  const renderStaticTextOnMobile = isMobile && isLargeGrid;
+  const fontSizePx = !isMobile
+    ? null
+    : !isLargeGrid
+      ? cellPx
+        ? Math.max(16, cellPx * 0.6)
+        : null
+      : isZoomedMobile && zoomCellPx != null
+        ? Math.max(17, Math.round(zoomCellPx * 0.64))
+        : overviewCellPx != null
+          ? Math.max(9, Math.floor(overviewCellPx * 0.64))
+          : null;
+  const showCellNumbers = !isMobile
+    ? true
+    : !isLargeGrid
+      ? cellPx == null || cellPx >= 30
+      : isZoomedMobile && zoomCellPx != null && zoomCellPx >= 26;
+
+  const clampPan = useCallback(
+    (x: number, y: number) => {
+      if (largeViewportPx == null || largeRenderedGridPx == null) return { x: 0, y: 0 };
+      const minPan = Math.min(0, largeViewportPx - largeRenderedGridPx);
+      return {
+        x: Math.max(minPan, Math.min(0, x)),
+        y: Math.max(minPan, Math.min(0, y)),
+      };
+    },
+    [largeViewportPx, largeRenderedGridPx],
+  );
+
+  // Auto-pan the zoomed mobile 21x21 grid so the active word (or active cell
+  // with look-ahead for long entries) stays smoothly framed.
+  useEffect(() => {
+    if (!isZoomedMobile || activeCellIndex == null || largeViewportPx == null || zoomCellPx == null) {
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    const stride = zoomCellPx + 1;
+    const { row, col } = posOf(size, activeCellIndex);
+    const cellCenterX = 1 + col * stride + zoomCellPx / 2;
+    const cellCenterY = 1 + row * stride + zoomCellPx / 2;
+
+    let targetX = largeViewportPx / 2 - cellCenterX;
+    let targetY = largeViewportPx / 2 - cellCenterY;
+
+    if (activeEntry) {
+      const wordSpan = activeEntry.length * stride;
+      if (activeDirection === 'across') {
+        if (wordSpan <= largeViewportPx - stride) {
+          const wordCenterX = 1 + (activeEntry.start.col + activeEntry.length / 2) * stride;
+          targetX = largeViewportPx / 2 - wordCenterX;
+        } else {
+          targetX = largeViewportPx * 0.42 - cellCenterX;
+        }
+      } else {
+        if (wordSpan <= largeViewportPx - stride) {
+          const wordCenterY = 1 + (activeEntry.start.row + activeEntry.length / 2) * stride;
+          targetY = largeViewportPx / 2 - wordCenterY;
+        } else {
+          targetY = largeViewportPx * 0.42 - cellCenterY;
+        }
+      }
+    }
+
+    setPan(clampPan(targetX, targetY));
+  }, [
+    isZoomedMobile,
+    activeCellIndex,
+    activeEntry,
+    activeDirection,
+    largeViewportPx,
+    zoomCellPx,
+    size,
+    clampPan,
+  ]);
+
+  const handleViewportPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isZoomedMobile) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    panDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: pan.x,
+      originY: pan.y,
+      moved: false,
+    };
+  };
+
+  const handleViewportPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = panDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < 8) return;
+      drag.moved = true;
+      setIsDraggingPan(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* Synthetic/unpaired pointer events can reject capture; tracking still works. */
+      }
+    }
+    setPan(clampPan(drag.originX + dx, drag.originY + dy));
+  };
+
+  const finishViewportDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = panDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    panDragRef.current = null;
+    if (drag.moved) {
+      suppressNextCellClickRef.current = true;
+      setIsDraggingPan(false);
+      window.setTimeout(() => {
+        suppressNextCellClickRef.current = false;
+      }, 80);
+    }
+  };
+
+  const handleViewportClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!suppressNextCellClickRef.current) return;
+    suppressNextCellClickRef.current = false;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
   useEffect(() => {
     const saved = loadProgress(puzzle.id, cellCount);
     const nextFilled = snapFilledToBuilderSpelling(
@@ -628,6 +808,8 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
     setAttemptId(restoredAttemptId);
     attemptIdRef.current = restoredAttemptId;
     setSubmitError(null);
+    setLargeGridZoomed(true);
+    setPan({ x: 0, y: 0 });
     resultsStartedRef.current = false;
   }, [puzzle.id, cellCount, computed, size, solutionChars]);
 
@@ -831,7 +1013,7 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
     const el = inputsRef.current[cellIndex];
     if (!el) return;
     skipNextFocusPickRef.current = true;
-    el.focus();
+    el.focus({ preventScroll: isMobile && isLargeGrid });
     // Without this, a programmatic focus on a cell that already has a
     // letter leaves the cursor positioned to insert rather than replace -
     // with maxLength=1 already at capacity, the browser just rejects the
@@ -842,7 +1024,9 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
     // re-select effect), and selecting there just makes iOS draw a grey
     // selection box over the letter.
     if (!isMobile) el.select();
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!(isMobile && isLargeGrid)) {
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   };
 
   const handlePickCell = (cellIndex: number, opts?: { fromClick?: boolean }) => {
@@ -1276,10 +1460,12 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
   });
   const stablePickCell = useStableCallback(
     (cellIndex: number, opts?: { fromClick?: boolean }) => {
+      if (panDragRef.current?.moved || suppressNextCellClickRef.current) return;
       handlePickCell(cellIndex, opts);
     },
   );
   const stableFocusCell = useStableCallback((cellIndex: number) => {
+    if (panDragRef.current?.moved || suppressNextCellClickRef.current) return;
     if (skipNextFocusPickRef.current) {
       skipNextFocusPickRef.current = false;
       return;
@@ -1385,7 +1571,7 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
         : (puzzle.clues.down[activeEntry.number] ?? '');
 
   return (
-    <div className="layout layoutSolver">
+    <div className={`layout layoutSolver ${isLargeGrid ? 'layoutLargeGrid' : ''}`}>
       <div className="panel solverCluePanel">
         <div className="panelHeader">Across</div>
         <div className="clues cluesScroll">
@@ -1485,15 +1671,33 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
             />
             {!solved ? (
               isMobile ? (
-                <button
-                  type="button"
-                  className="toolbarControl"
-                  aria-label="Check puzzle"
-                  title="Check puzzle"
-                  onClick={runCheck}
-                >
-                  <CheckCheck size={16} aria-hidden />
-                </button>
+                <>
+                  {canZoomMobile ? (
+                    <button
+                      type="button"
+                      className={`toolbarControl ${!largeGridZoomed ? 'isActive' : ''}`}
+                      aria-label={largeGridZoomed ? 'Zoom out to full grid' : 'Zoom in on active clue'}
+                      title={largeGridZoomed ? 'Full grid overview' : 'Zoom in'}
+                      aria-pressed={!largeGridZoomed}
+                      onClick={() => setLargeGridZoomed((z) => !z)}
+                    >
+                      {largeGridZoomed ? (
+                        <ZoomOut size={16} aria-hidden />
+                      ) : (
+                        <ZoomIn size={16} aria-hidden />
+                      )}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="toolbarControl"
+                    aria-label="Check puzzle"
+                    title="Check puzzle"
+                    onClick={runCheck}
+                  >
+                    <CheckCheck size={16} aria-hidden />
+                  </button>
+                </>
               ) : (
                 <button type="button" className="btn" onClick={runCheck}>
                   Check
@@ -1627,63 +1831,146 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
             </div>
             ) : null}
             <div className="gridSlot" ref={gridSlotRef}>
-              <div
-                className="grid"
-                tabIndex={0}
-                style={
-                  {
-                    '--grid-size': size,
-                    ...(isMobile && cellPx
-                      ? {
-                          width: `${cellPx * size}px`,
-                          height: `${cellPx * size}px`,
+              {isLargeGrid && isMobile ? (
+                <div
+                  className={`gridViewport ${isZoomedMobile ? 'isZoomed' : ''} ${
+                    isDraggingPan ? 'isDragging' : ''
+                  }`}
+                  style={
+                    largeViewportPx != null
+                      ? { width: `${largeViewportPx}px`, height: `${largeViewportPx}px` }
+                      : undefined
+                  }
+                  onPointerDown={handleViewportPointerDown}
+                  onPointerMove={handleViewportPointerMove}
+                  onPointerUp={finishViewportDrag}
+                  onPointerCancel={finishViewportDrag}
+                  onClickCapture={handleViewportClickCapture}
+                >
+                  <div
+                    className={`gridPanLayer ${isDraggingPan ? 'isDragging' : ''}`}
+                    style={{
+                      transform: isZoomedMobile
+                        ? `translate3d(${Math.round(pan.x)}px, ${Math.round(pan.y)}px, 0)`
+                        : 'translate3d(0, 0, 0)',
+                    }}
+                  >
+                    <div
+                      className="grid gridLarge"
+                      tabIndex={0}
+                      style={
+                        {
+                          '--grid-size': size,
+                          ...(largeRenderedGridPx != null
+                            ? {
+                                width: `${largeRenderedGridPx}px`,
+                                height: `${largeRenderedGridPx}px`,
+                              }
+                            : null),
+                        } as CSSProperties
+                      }
+                      onKeyDown={(e) => {
+                        if (e.code === 'Space') {
+                          e.preventDefault();
+                          toggleDirectionForActiveCell();
                         }
-                      : null),
-                  } as CSSProperties
-                }
-                onKeyDown={(e) => {
-                  if (e.code === 'Space') {
-                    e.preventDefault();
-                    toggleDirectionForActiveCell();
-                  }
-                }}
-              >
-                {Array.from({ length: size * size }, (_, cellIndex) => {
-                  const { row, col } = posOf(size, cellIndex);
-                  const char = solutionChars[cellIndex];
-                  const numAtCell = computed.cellNumber[row][col];
-                  if (char === '#') {
-                    return <div key={cellIndex} className="cell block" />;
-                  }
+                      }}
+                    >
+                      {Array.from({ length: size * size }, (_, cellIndex) => {
+                        const { row, col } = posOf(size, cellIndex);
+                        const char = solutionChars[cellIndex];
+                        const numAtCell = computed.cellNumber[row][col];
+                        if (char === '#') {
+                          return <div key={cellIndex} className="cell block" />;
+                        }
 
-                  return (
-                    <GridCell
-                      key={cellIndex}
-                      cellIndex={cellIndex}
-                      value={filled[cellIndex] ?? ''}
-                      numAtCell={numAtCell}
-                      showNumber={showCellNumbers}
-                      // Once solved, the grid is a finished artifact people
-                      // may want to screenshot - no active word, no cursor
-                      // square, nothing but the completed puzzle.
-                      isActiveCell={!solved && activeEntryCellIndices.has(cellIndex)}
-                      isCurrentCell={!solved && activeCellIndex === cellIndex}
-                      isLocked={!solved && lockedCells.has(cellIndex)}
-                      isWrong={!solved && wrongCells.has(cellIndex)}
-                      isLinked={!solved && linkedCellIndices.has(cellIndex)}
-                      isCircled={circledCells.has(cellIndex)}
-                      isMobile={isMobile}
-                      fontSizePx={fontSizePx}
-                      inputsRef={inputsRef}
-                      onMouseDownCell={stableMouseDownCell}
-                      onPickCell={stablePickCell}
-                      onFocusCell={stableFocusCell}
-                      onChangeCell={stableChangeCell}
-                      onKeyDownCell={stableKeyDownCell}
-                    />
-                  );
-                })}
-              </div>
+                        return (
+                          <GridCell
+                            key={cellIndex}
+                            cellIndex={cellIndex}
+                            value={filled[cellIndex] ?? ''}
+                            numAtCell={numAtCell}
+                            showNumber={showCellNumbers}
+                            isActiveCell={!solved && activeEntryCellIndices.has(cellIndex)}
+                            isCurrentCell={!solved && activeCellIndex === cellIndex}
+                            isLocked={!solved && lockedCells.has(cellIndex)}
+                            isWrong={!solved && wrongCells.has(cellIndex)}
+                            isLinked={!solved && linkedCellIndices.has(cellIndex)}
+                            isCircled={circledCells.has(cellIndex)}
+                            isMobile={isMobile}
+                            renderStaticText={renderStaticTextOnMobile}
+                            fontSizePx={fontSizePx}
+                            inputsRef={inputsRef}
+                            onMouseDownCell={stableMouseDownCell}
+                            onPickCell={stablePickCell}
+                            onFocusCell={stableFocusCell}
+                            onChangeCell={stableChangeCell}
+                            onKeyDownCell={stableKeyDownCell}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className={`grid ${isLargeGrid ? 'gridLarge' : ''}`}
+                  tabIndex={0}
+                  style={
+                    {
+                      '--grid-size': size,
+                      ...(isMobile && cellPx
+                        ? {
+                            width: `${cellPx * size}px`,
+                            height: `${cellPx * size}px`,
+                          }
+                        : null),
+                    } as CSSProperties
+                  }
+                  onKeyDown={(e) => {
+                    if (e.code === 'Space') {
+                      e.preventDefault();
+                      toggleDirectionForActiveCell();
+                    }
+                  }}
+                >
+                  {Array.from({ length: size * size }, (_, cellIndex) => {
+                    const { row, col } = posOf(size, cellIndex);
+                    const char = solutionChars[cellIndex];
+                    const numAtCell = computed.cellNumber[row][col];
+                    if (char === '#') {
+                      return <div key={cellIndex} className="cell block" />;
+                    }
+
+                    return (
+                      <GridCell
+                        key={cellIndex}
+                        cellIndex={cellIndex}
+                        value={filled[cellIndex] ?? ''}
+                        numAtCell={numAtCell}
+                        showNumber={showCellNumbers}
+                        // Once solved, the grid is a finished artifact people
+                        // may want to screenshot - no active word, no cursor
+                        // square, nothing but the completed puzzle.
+                        isActiveCell={!solved && activeEntryCellIndices.has(cellIndex)}
+                        isCurrentCell={!solved && activeCellIndex === cellIndex}
+                        isLocked={!solved && lockedCells.has(cellIndex)}
+                        isWrong={!solved && wrongCells.has(cellIndex)}
+                        isLinked={!solved && linkedCellIndices.has(cellIndex)}
+                        isCircled={circledCells.has(cellIndex)}
+                        isMobile={isMobile}
+                        fontSizePx={fontSizePx}
+                        inputsRef={inputsRef}
+                        onMouseDownCell={stableMouseDownCell}
+                        onPickCell={stablePickCell}
+                        onFocusCell={stableFocusCell}
+                        onChangeCell={stableChangeCell}
+                        onKeyDownCell={stableKeyDownCell}
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </div>
             {isMobile && !solved ? (
               <div className="solverKeyboard" role="group" aria-label="On-screen keyboard">
