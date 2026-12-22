@@ -46,6 +46,10 @@ textarea {
   padding: 16px;
 }
 
+.page:has(.layoutLargeGrid) {
+  max-width: 1380px;
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -97,6 +101,12 @@ textarea {
   align-items: stretch;
   height: calc(100dvh - 120px);
   min-height: 520px;
+}
+
+@media (min-width: 861px) {
+  .layout.layoutSolver.layoutLargeGrid {
+    grid-template-columns: minmax(200px, 0.72fr) minmax(200px, 0.72fr) minmax(0, 2.25fr);
+  }
 }
 
 .layout.layoutDesigner {
@@ -197,6 +207,113 @@ textarea {
   height: calc(100cqmin - 24px);
   max-width: 100%;
   max-height: 100%;
+}
+
+/* Large grids (21x21) measure off the slot itself, same as designerGridSlot,
+   so the board always stays strictly square without overflowing its rows. */
+.layoutLargeGrid .gridSlot {
+  container-type: size;
+}
+
+.layoutLargeGrid .solverGridPanel .grid {
+  width: 100cqmin;
+  height: 100cqmin;
+}
+
+/* Shared 1px grid lines for large grids (reclaims ~60px across 21 columns
+   compared to per-cell borders + 2px gaps). */
+.grid.gridLarge {
+  gap: 1px;
+  background: var(--cell-border);
+  border: 1px solid var(--cell-border);
+  box-sizing: border-box;
+}
+
+.gridLarge .cell {
+  border: none;
+  touch-action: manipulation;
+}
+
+.gridLarge .cellActive {
+  box-shadow: inset 0 0 0 1.5px #f59e0b;
+}
+
+.gridLarge .cellCurrent {
+  box-shadow: inset 0 0 0 1.5px #ca8a04;
+}
+
+.gridLarge .cellNumber {
+  top: 1px;
+  left: 1.5px;
+  padding: 0;
+  background: transparent;
+  line-height: 1;
+  font-size: clamp(6px, 23cqi, 9px);
+  letter-spacing: -0.04em;
+}
+
+.gridLarge .cell input,
+.gridLarge .cellValue {
+  padding-top: 24%;
+}
+
+.cellValue {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-family: var(--font-grid);
+  font-weight: 700;
+  color: #111827;
+  user-select: none;
+}
+
+.cellLocked .cellValue {
+  color: #1d4ed8;
+}
+
+.gridViewport {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--cell-border);
+  touch-action: manipulation;
+}
+
+.gridViewport.isZoomed {
+  touch-action: none;
+  cursor: grab;
+}
+
+.gridViewport.isZoomed.isDragging {
+  cursor: grabbing;
+}
+
+.gridPanLayer {
+  width: max-content;
+  height: max-content;
+  will-change: transform;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gridViewport .grid {
+  max-width: none;
+  max-height: none;
+}
+
+.gridPanLayer.isDragging {
+  transition: none;
+}
+
+@media (min-width: 861px) {
+  .gridLarge .cell input {
+    font-size: clamp(11px, 50cqi, 24px);
+  }
 }
 
 .clueItemClickable {
@@ -1034,6 +1151,32 @@ textarea {
   .solverGridPanel .grid {
     width: calc(100cqw - 24px);
     height: calc(100cqw - 24px);
+  }
+
+  .layoutLargeGrid .gridSlot {
+    container-type: inline-size;
+  }
+
+  .layoutLargeGrid .gridWrap {
+    padding: 8px 6px 10px;
+  }
+
+  .layoutLargeGrid .solverGridPanel .grid {
+    width: calc(100cqw - 12px);
+    height: calc(100cqw - 12px);
+  }
+
+  .layoutLargeGrid .solverKey,
+  .layoutLargeGrid .clueBarNav {
+    touch-action: manipulation;
+  }
+
+  .gridLarge .cellValue {
+    padding-top: 0;
+  }
+
+  .gridViewport.isZoomed .cellValue {
+    padding-top: 24%;
   }
 
   .solverKeyboard {
