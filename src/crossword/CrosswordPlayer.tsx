@@ -456,6 +456,7 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
   const isMobile = useIsMobile();
   const size = puzzle.size;
   const isLargeGrid = size > 15;
+  const isZoomableGrid = size >= 15;
   const cellCount = size * size;
   const computed = useMemo(() => computeEntries(puzzle.solutionGrid), [puzzle.id]);
   const circledCells = useMemo(
@@ -508,20 +509,28 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
   }, [isMobile]);
 
   const cellPx = !isLargeGrid && isMobile && gridSlotPx ? (gridSlotPx - 24) / size : null;
-  // Large grids (e.g. 21x21) use 1px shared grid lines (size + 1 px total
-  // overhead) and, on phones where full-fit cells drop below 25px, open in a
-  // zoomed + auto-panning viewport with a one-tap Overview toggle.
-  const largeGridOverhead = size + 1;
-  const largeViewportPx =
-    isLargeGrid && isMobile && gridSlotPx ? Math.min(Math.max(240, gridSlotPx - 12), 560) : null;
+  // Grids >= 15x15 support a zoomed + auto-panning mobile viewport on phones.
+  // 21x21 uses 1px shared grid lines and opens zoomed in by default; 15x15
+  // keeps its standard full-fit default and offers 1-tap zoom in.
+  const zoomGridGap = isLargeGrid ? 1 : 2;
+  const zoomGridBorder = isLargeGrid ? 1 : 0;
+  const zoomGridOverhead = (size - 1) * zoomGridGap + zoomGridBorder * 2;
+  const mobileViewportPx =
+    isZoomableGrid && isMobile && gridSlotPx
+      ? isLargeGrid
+        ? Math.min(Math.max(240, gridSlotPx - 12), 560)
+        : Math.max(240, gridSlotPx - 24)
+      : null;
   const overviewCellPx =
-    largeViewportPx != null ? (largeViewportPx - largeGridOverhead) / size : null;
+    mobileViewportPx != null ? (mobileViewportPx - zoomGridOverhead) / size : null;
   const zoomCellPx =
-    largeViewportPx != null
-      ? Math.max(26, Math.min(32, Math.floor((largeViewportPx - largeGridOverhead) / 11.5)))
+    mobileViewportPx != null
+      ? isLargeGrid
+        ? Math.max(26, Math.min(32, Math.floor((mobileViewportPx - zoomGridOverhead) / 11.5)))
+        : Math.max(28, Math.min(34, Math.floor((mobileViewportPx - zoomGridOverhead) / 10)))
       : null;
 
-  const [largeGridZoomed, setLargeGridZoomed] = useState(true);
+  const [mobileZoomed, setMobileZoomed] = useState(() => size > 15);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDraggingPan, setIsDraggingPan] = useState(false);
   const panDragRef = useRef<{
@@ -623,75 +632,82 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
   const [bestTimeMs, setBestTimeMs] = useState<number | null>(null);
   const [showTurkishKeys, setShowTurkishKeys] = useState(false);
 
+  const zoomThresholdPx = isLargeGrid ? 25 : 26;
   const canZoomMobile =
-    isMobile && isLargeGrid && !solved && overviewCellPx != null && overviewCellPx < 25;
-  const isZoomedMobile = canZoomMobile && largeGridZoomed && zoomCellPx != null;
-  const largeRenderedGridPx =
-    isLargeGrid && isMobile && largeViewportPx != null
+    isMobile &&
+    isZoomableGrid &&
+    !solved &&
+    overviewCellPx != null &&
+    overviewCellPx < zoomThresholdPx;
+  const isZoomedMobile = canZoomMobile && mobileZoomed && zoomCellPx != null;
+  const mobileRenderedGridPx =
+    isZoomableGrid && isMobile && mobileViewportPx != null
       ? isZoomedMobile && zoomCellPx != null
-        ? zoomCellPx * size + largeGridOverhead
-        : largeViewportPx
+        ? zoomCellPx * size + zoomGridOverhead
+        : mobileViewportPx
       : null;
-  const renderStaticTextOnMobile = isMobile && isLargeGrid;
+  const renderStaticTextOnMobile = isMobile && (isLargeGrid || isZoomedMobile);
   const fontSizePx = !isMobile
     ? null
-    : !isLargeGrid
-      ? cellPx
-        ? Math.max(16, cellPx * 0.6)
-        : null
-      : isZoomedMobile && zoomCellPx != null
-        ? Math.max(17, Math.round(zoomCellPx * 0.64))
-        : overviewCellPx != null
+    : isZoomedMobile && zoomCellPx != null
+      ? Math.max(17, Math.round(zoomCellPx * 0.64))
+      : isLargeGrid
+        ? overviewCellPx != null
           ? Math.max(9, Math.floor(overviewCellPx * 0.64))
+          : null
+        : cellPx
+          ? Math.max(16, cellPx * 0.6)
           : null;
   const showCellNumbers = !isMobile
     ? true
-    : !isLargeGrid
-      ? cellPx == null || cellPx >= 30
-      : isZoomedMobile && zoomCellPx != null && zoomCellPx >= 26;
+    : isZoomedMobile && zoomCellPx != null
+      ? zoomCellPx >= 26
+      : !isLargeGrid && (cellPx == null || cellPx >= 30);
 
   const clampPan = useCallback(
     (x: number, y: number) => {
-      if (largeViewportPx == null || largeRenderedGridPx == null) return { x: 0, y: 0 };
-      const minPan = Math.min(0, largeViewportPx - largeRenderedGridPx);
+      if (mobileViewportPx == null || mobileRenderedGridPx == null) return { x: 0, y: 0 };
+      const minPan = Math.min(0, mobileViewportPx - mobileRenderedGridPx);
       return {
         x: Math.max(minPan, Math.min(0, x)),
         y: Math.max(minPan, Math.min(0, y)),
       };
     },
-    [largeViewportPx, largeRenderedGridPx],
+    [mobileViewportPx, mobileRenderedGridPx],
   );
 
-  // Auto-pan the zoomed mobile 21x21 grid so the active word (or active cell
-  // with look-ahead for long entries) stays smoothly framed.
+  // Auto-pan the zoomed mobile grid so the active word (or active cell with
+  // look-ahead for long entries) stays smoothly framed.
   useEffect(() => {
-    if (!isZoomedMobile || activeCellIndex == null || largeViewportPx == null || zoomCellPx == null) {
+    if (!isZoomedMobile || activeCellIndex == null || mobileViewportPx == null || zoomCellPx == null) {
       setPan({ x: 0, y: 0 });
       return;
     }
-    const stride = zoomCellPx + 1;
+    const stride = zoomCellPx + zoomGridGap;
     const { row, col } = posOf(size, activeCellIndex);
-    const cellCenterX = 1 + col * stride + zoomCellPx / 2;
-    const cellCenterY = 1 + row * stride + zoomCellPx / 2;
+    const cellCenterX = zoomGridBorder + col * stride + zoomCellPx / 2;
+    const cellCenterY = zoomGridBorder + row * stride + zoomCellPx / 2;
 
-    let targetX = largeViewportPx / 2 - cellCenterX;
-    let targetY = largeViewportPx / 2 - cellCenterY;
+    let targetX = mobileViewportPx / 2 - cellCenterX;
+    let targetY = mobileViewportPx / 2 - cellCenterY;
 
     if (activeEntry) {
-      const wordSpan = activeEntry.length * stride;
+      const wordSpan = activeEntry.length * stride - zoomGridGap;
       if (activeDirection === 'across') {
-        if (wordSpan <= largeViewportPx - stride) {
-          const wordCenterX = 1 + (activeEntry.start.col + activeEntry.length / 2) * stride;
-          targetX = largeViewportPx / 2 - wordCenterX;
+        if (wordSpan <= mobileViewportPx - stride) {
+          const wordCenterX =
+            zoomGridBorder + (activeEntry.start.col + activeEntry.length / 2) * stride - zoomGridGap / 2;
+          targetX = mobileViewportPx / 2 - wordCenterX;
         } else {
-          targetX = largeViewportPx * 0.42 - cellCenterX;
+          targetX = mobileViewportPx * 0.42 - cellCenterX;
         }
       } else {
-        if (wordSpan <= largeViewportPx - stride) {
-          const wordCenterY = 1 + (activeEntry.start.row + activeEntry.length / 2) * stride;
-          targetY = largeViewportPx / 2 - wordCenterY;
+        if (wordSpan <= mobileViewportPx - stride) {
+          const wordCenterY =
+            zoomGridBorder + (activeEntry.start.row + activeEntry.length / 2) * stride - zoomGridGap / 2;
+          targetY = mobileViewportPx / 2 - wordCenterY;
         } else {
-          targetY = largeViewportPx * 0.42 - cellCenterY;
+          targetY = mobileViewportPx * 0.42 - cellCenterY;
         }
       }
     }
@@ -702,8 +718,10 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
     activeCellIndex,
     activeEntry,
     activeDirection,
-    largeViewportPx,
+    mobileViewportPx,
     zoomCellPx,
+    zoomGridGap,
+    zoomGridBorder,
     size,
     clampPan,
   ]);
@@ -808,7 +826,7 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
     setAttemptId(restoredAttemptId);
     attemptIdRef.current = restoredAttemptId;
     setSubmitError(null);
-    setLargeGridZoomed(true);
+    setMobileZoomed(size > 15);
     setPan({ x: 0, y: 0 });
     resultsStartedRef.current = false;
   }, [puzzle.id, cellCount, computed, size, solutionChars]);
@@ -1013,7 +1031,7 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
     const el = inputsRef.current[cellIndex];
     if (!el) return;
     skipNextFocusPickRef.current = true;
-    el.focus({ preventScroll: isMobile && isLargeGrid });
+    el.focus({ preventScroll: isMobile && (isLargeGrid || isZoomedMobile) });
     // Without this, a programmatic focus on a cell that already has a
     // letter leaves the cursor positioned to insert rather than replace -
     // with maxLength=1 already at capacity, the browser just rejects the
@@ -1024,7 +1042,7 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
     // re-select effect), and selecting there just makes iOS draw a grey
     // selection box over the letter.
     if (!isMobile) el.select();
-    if (!(isMobile && isLargeGrid)) {
+    if (!(isMobile && (isLargeGrid || isZoomedMobile))) {
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
   };
@@ -1675,13 +1693,13 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
                   {canZoomMobile ? (
                     <button
                       type="button"
-                      className={`toolbarControl ${!largeGridZoomed ? 'isActive' : ''}`}
-                      aria-label={largeGridZoomed ? 'Zoom out to full grid' : 'Zoom in on active clue'}
-                      title={largeGridZoomed ? 'Full grid overview' : 'Zoom in'}
-                      aria-pressed={!largeGridZoomed}
-                      onClick={() => setLargeGridZoomed((z) => !z)}
+                      className="toolbarControl"
+                      aria-label={isZoomedMobile ? 'Zoom out to full grid' : 'Zoom in on active clue'}
+                      title={isZoomedMobile ? 'Full grid overview' : 'Zoom in'}
+                      aria-pressed={isZoomedMobile}
+                      onClick={() => setMobileZoomed((z) => !z)}
                     >
-                      {largeGridZoomed ? (
+                      {isZoomedMobile ? (
                         <ZoomOut size={16} aria-hidden />
                       ) : (
                         <ZoomIn size={16} aria-hidden />
@@ -1831,14 +1849,14 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
             </div>
             ) : null}
             <div className="gridSlot" ref={gridSlotRef}>
-              {isLargeGrid && isMobile ? (
+              {isZoomableGrid && isMobile ? (
                 <div
-                  className={`gridViewport ${isZoomedMobile ? 'isZoomed' : ''} ${
-                    isDraggingPan ? 'isDragging' : ''
-                  }`}
+                  className={`gridViewport ${isLargeGrid ? 'isLarge' : ''} ${
+                    isZoomedMobile ? 'isZoomed' : ''
+                  } ${isDraggingPan ? 'isDragging' : ''}`}
                   style={
-                    largeViewportPx != null
-                      ? { width: `${largeViewportPx}px`, height: `${largeViewportPx}px` }
+                    mobileViewportPx != null
+                      ? { width: `${mobileViewportPx}px`, height: `${mobileViewportPx}px` }
                       : undefined
                   }
                   onPointerDown={handleViewportPointerDown}
@@ -1856,15 +1874,15 @@ export function CrosswordPlayer({ puzzle, solverName }: Props) {
                     }}
                   >
                     <div
-                      className="grid gridLarge"
+                      className={`grid ${isLargeGrid ? 'gridLarge' : ''}`}
                       tabIndex={0}
                       style={
                         {
                           '--grid-size': size,
-                          ...(largeRenderedGridPx != null
+                          ...(mobileRenderedGridPx != null
                             ? {
-                                width: `${largeRenderedGridPx}px`,
-                                height: `${largeRenderedGridPx}px`,
+                                width: `${mobileRenderedGridPx}px`,
+                                height: `${mobileRenderedGridPx}px`,
                               }
                             : null),
                         } as CSSProperties
