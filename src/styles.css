@@ -281,8 +281,12 @@ textarea {
   position: relative;
   overflow: hidden;
   border-radius: 4px;
-  background: var(--cell-border);
+  background: transparent;
   touch-action: manipulation;
+}
+
+.gridViewport.isLarge {
+  background: var(--cell-border);
 }
 
 .gridViewport.isZoomed {
